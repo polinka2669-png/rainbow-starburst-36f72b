@@ -959,9 +959,15 @@ function generateWorldObjects() {
     }
 
     // Частота появления монстров остаётся прежней.
-    if (Math.random() < 0.38) {
-  monsters.push(createMonster(top - random(35, 90)));
-    }
+    const monsterY = top - random(35, 90);
+
+const tooClose = monsters.some(m => 
+  Math.abs(m.y - monsterY) < 180
+);
+
+if (!tooClose && Math.random() < 0.3) {
+  monsters.push(createMonster(monsterY));
+}
 
     if (Math.random() < 0.22) {
       pickups.push(
