@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>котик за твоё сердечко ♡</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>котик за твоё сердечко ♡</title>
 
 <style>
 * {
@@ -41,6 +41,7 @@ canvas {
   justify-content: space-between;
   align-items: flex-start;
   pointer-events: none;
+  gap: 8px;
 }
 
 .badge {
@@ -60,31 +61,40 @@ canvas {
 }
 
 .controls {
-  position: absolute;
-  bottom: calc(110px + env(safe-area-inset-bottom));
+  position: fixed;
+  bottom: calc(75px + env(safe-area-inset-bottom, 0px));
   left: 0;
   width: 100%;
   display: flex;
   justify-content: space-between;
   padding: 0 22px;
   pointer-events: none;
-  z-index: 20;
+  z-index: 99999;
 }
 
 .control {
-  width: 76px;
-  height: 65px;
-  border: 3px solid #783d58;
-  border-radius: 22px;
-  background: rgba(255,255,255,.92);
-  color: #783d58;
-  font-size: 30px;
-  font-weight: bold;
-  box-shadow: 0 5px 0 #e6a3c0;
   pointer-events: auto;
-  touch-action: none;
   position: relative;
-  z-index: 21;
+  z-index: 100000;
+  width: 65px;
+  height: 65px;
+  min-width: 65px;
+  min-height: 65px;
+  border-radius: 22px;
+  border: 3px solid #783d58;
+  background: #ffffff;
+  color: #783d58;
+  font-size: 32px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 12px rgba(0,0,0,.25);
+  opacity: 1;
+  visibility: visible;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: none;
 }
 
 .control:active {
@@ -171,6 +181,7 @@ canvas {
   <div>
     <div class="badge">🏆 <span id="score">0</span></div>
     <div class="badge" style="margin-top:9px" id="level">🌸 уровень 1</div>
+    <div class="badge" style="margin-top:9px">💗 <span id="collected">0</span></div>
   </div>
 
   <div class="badge" id="hearts">❤️❤️❤️</div>
@@ -203,7 +214,10 @@ canvas {
       не расстраивайся,<br>
       зато ты выиграла моё сердце ♡
     </p>
-    <p>твой результат: <b id="finalScore">0</b></p>
+    <p>
+      твой результат: <b id="finalScore">0</b><br>
+      собранные сердечки: 💗 <b id="finalHearts">0</b>
+    </p>
     <button class="game-button" id="restartButton">↻ попробовать ещё раз</button>
     <button class="game-button secondary" id="kissButton">💗 получить поцелуй</button>
   </div>
@@ -225,10 +239,8 @@ const ctx = canvas.getContext("2d");
 let W, H, DPR;
 
 function resize() {
-  const game = document.getElementById("game");
-
-  W = game.clientWidth;
-  H = game.clientHeight;
+  W = window.innerWidth;
+  H = window.innerHeight;
   DPR = Math.min(window.devicePixelRatio || 1, 2);
 
   canvas.width = W * DPR;
@@ -242,54 +254,144 @@ window.addEventListener("resize", resize);
 
 const worlds = [
   {
-    name: "облачное небо",
-    icon: "🌸",
-    top: "#ffc9df",
-    bottom: "#fff1f6",
-    platform: "#fff0f5",
-    monster: "👾"
-  },
-  {
-    name: "сад мечты",
+    name: "кошачий сад",
     icon: "🌷",
-    top: "#bcebd0",
-    bottom: "#f5ffdf",
+    top: "#b8e9c5",
+    bottom: "#efffdc",
     platform: "#f5d6a5",
-    monster: "🐛"
+    platformEdge: "#a97955",
+    monster: "🐛",
+    decoration: "🌼",
+    pattern: "garden",
+    monsterSpeed: 1,
+    monsterBehavior: "normal"
   },
   {
-    name: "ночная сказка",
-    icon: "🌙",
-    top: "#7770ba",
-    bottom: "#d8c8f4",
-    platform: "#e5d7ff",
-    monster: "👻"
+    name: "грибной лес",
+    icon: "🍄",
+    top: "#a8d7a1",
+    bottom: "#e5e9bb",
+    platform: "#d8a4c9",
+    platformEdge: "#85527d",
+    monster: "🍄",
+    decoration: "🍃",
+    pattern: "mushroom",
+    monsterSpeed: 1.05,
+    monsterBehavior: "bounce"
   },
   {
-    name: "сладкий мир",
+    name: "подводное царство",
+    icon: "🌊",
+    top: "#55c8d7",
+    bottom: "#b7f4ed",
+    platform: "#a1e5d7",
+    platformEdge: "#348b99",
+    monster: "🪼",
+    decoration: "🫧",
+    pattern: "ocean",
+    monsterSpeed: 1.08,
+    monsterBehavior: "float"
+  },
+  {
+    name: "сладкая страна",
     icon: "🍬",
-    top: "#ffb9cc",
-    bottom: "#ffe7a9",
+    top: "#ffb5d5",
+    bottom: "#ffe6b9",
     platform: "#fff0c9",
-    monster: "🍡"
+    platformEdge: "#d78ca7",
+    monster: "🍡",
+    decoration: "🍭",
+    pattern: "candy",
+    monsterSpeed: 1.12,
+    monsterBehavior: "normal"
   },
   {
-    name: "космос любви",
+    name: "вулканический мир",
+    icon: "🌋",
+    top: "#5c2949",
+    bottom: "#e36d55",
+    platform: "#a75b55",
+    platformEdge: "#632f39",
+    monster: "🔥",
+    decoration: "✨",
+    pattern: "volcano",
+    monsterSpeed: 1.17,
+    monsterBehavior: "fast"
+  },
+  {
+    name: "ледяное королевство",
+    icon: "❄️",
+    top: "#91c8ed",
+    bottom: "#e7f8ff",
+    platform: "#effaff",
+    platformEdge: "#83b8d8",
+    monster: "☃️",
+    decoration: "❄",
+    pattern: "ice",
+    monsterSpeed: 1.2,
+    monsterBehavior: "bounce"
+  },
+  {
+    name: "ночной город",
+    icon: "🌙",
+    top: "#20294e",
+    bottom: "#555b91",
+    platform: "#9b9bd1",
+    platformEdge: "#42446e",
+    monster: "👻",
+    decoration: "⭐",
+    pattern: "city",
+    monsterSpeed: 1.25,
+    monsterBehavior: "float"
+  },
+  {
+    name: "космическая станция",
     icon: "🚀",
-    top: "#36345e",
-    bottom: "#9878bc",
-    platform: "#d9c2ff",
-    monster: "🛸"
+    top: "#171331",
+    bottom: "#62458f",
+    platform: "#c5a5f5",
+    platformEdge: "#7052a5",
+    monster: "👽",
+    decoration: "🪐",
+    pattern: "space",
+    monsterSpeed: 1.3,
+    monsterBehavior: "fast"
+  },
+  {
+    name: "королевство любви",
+    icon: "💗",
+    top: "#f28ebc",
+    bottom: "#f9d4eb",
+    platform: "#ffe5f1",
+    platformEdge: "#c66d9a",
+    monster: "💘",
+    decoration: "💕",
+    pattern: "love",
+    monsterSpeed: 1.35,
+    monsterBehavior: "bounce"
+  },
+  {
+    name: "замок финального босса",
+    icon: "👑",
+    top: "#34213f",
+    bottom: "#a75d83",
+    platform: "#e5bf78",
+    platformEdge: "#86552f",
+    monster: "🐉",
+    decoration: "👑",
+    pattern: "castle",
+    monsterSpeed: 1.45,
+    monsterBehavior: "boss"
   }
 ];
 
 const kisses = [
   "отправляю тебе тысячу поцелуев. лови, моя любимая ♡",
-  "чмок в носик, чмок в щёчку и ещё один прямо в губки!",
+  "чмок в носик, чмок в щёчку!",
   "я очень тебя люблю. это был самый настоящий поцелуй!",
   "если бы я была рядом, ты бы получила гораздо больше одного поцелуя.",
   "ты моя любимая девочка. целую тебя крепко-крепко ♡",
-  "маленький виртуальный поцелуй от твоей девочки. но при встрече будет настоящий!"
+  "маленький виртуальный поцелуй. но при встрече будет настоящий!"
 ];
 
 let player;
@@ -302,11 +404,15 @@ let cameraY = 0;
 let initialY = 0;
 let maxHeight = 0;
 let score = 0;
+let collectedHearts = 0;
 let lives = 3;
 let worldIndex = 0;
 let running = false;
 let lastTime = 0;
 let invincible = 0;
+
+let shieldTimer = 0;
+let rocketReady = false;
 
 let leftPressed = false;
 let rightPressed = false;
@@ -314,23 +420,39 @@ let rightPressed = false;
 const gravity = 1650;
 const jumpPower = -790;
 
+const TOTAL_LEVELS = 10;
+const LEVEL_SCORE = 500;
+
 function random(min, max) {
   return Math.random() * (max - min) + min;
 }
 
 function currentWorld() {
-  return worlds[worldIndex % worlds.length];
+  return worlds[worldIndex];
+}
+
+function currentLevel() {
+  return Math.min(TOTAL_LEVELS, Math.floor(score / LEVEL_SCORE) + 1);
+}
+
+function levelDifficulty() {
+  return (currentLevel() - 1) / (TOTAL_LEVELS - 1);
 }
 
 function createPlatform(y, x = null) {
-  const difficulty = Math.min(score / 2500, 0.3);
+  const difficulty = levelDifficulty();
 
   let type = "normal";
-
   const chance = Math.random();
 
-  if (score > 500 && chance < 0.13) type = "moving";
-  else if (score > 900 && chance < 0.28) type = "fragile";
+  const movingChance = 0.13 + difficulty * 0.07;
+  const fragileChance = 0.28 + difficulty * 0.08;
+
+  if (score > 500 && chance < movingChance) {
+    type = "moving";
+  } else if (score > 900 && chance < fragileChance) {
+    type = "fragile";
+  }
 
   return {
     x: x === null ? random(8, W - 90) : x,
@@ -340,30 +462,48 @@ function createPlatform(y, x = null) {
     type,
     originalX: x,
     direction: Math.random() < 0.5 ? 1 : -1,
-    speed: random(35, 75) + difficulty * 100,
+    speed: random(35, 75) + difficulty * 35,
     broken: false
   };
 }
 
 function createMonster(y) {
+  const world = currentWorld();
+  const difficulty = levelDifficulty();
+
   return {
     x: random(25, W - 60),
     y,
     width: 35,
     height: 35,
     direction: Math.random() < 0.5 ? 1 : -1,
-    speed: random(45, 85) + score / 100,
-    phase: random(0, 6)
+    speed: (random(45, 85) + score / 100) * world.monsterSpeed * (1 + difficulty * 0.08),
+    phase: random(0, 6),
+    worldIndex: worldIndex,
+    behavior: world.monsterBehavior,
+    baseY: y
+  };
+}
+
+function createPickup(type, x, y) {
+  return {
+    type,
+    x,
+    y,
+    taken: false
   };
 }
 
 function resetGame() {
   cameraY = 0;
   score = 0;
+  collectedHearts = 0;
   lives = 3;
   worldIndex = 0;
   maxHeight = 0;
   invincible = 0;
+  shieldTimer = 0;
+  rocketReady = false;
 
   player = {
     x: W / 2 - 22,
@@ -393,7 +533,12 @@ function resetGame() {
   });
 
   for (let i = 1; i < 10; i++) {
-    platforms.push(createPlatform(H - 95 - i * 105));
+    const y = H - 95 - i * 105;
+    platforms.push(createPlatform(y));
+
+    if (i % 3 === 0) {
+      platforms.push(createPlatform(y + 48));
+    }
   }
 
   updateHUD();
@@ -401,11 +546,13 @@ function resetGame() {
 
 function updateHUD() {
   document.getElementById("score").textContent = score;
+  document.getElementById("collected").textContent = collectedHearts;
+
   document.getElementById("hearts").textContent =
     "❤️".repeat(lives) + "🖤".repeat(3 - lives);
 
   document.getElementById("level").textContent =
-    currentWorld().icon + " уровень " + (worldIndex + 1);
+    currentWorld().icon + " уровень " + currentLevel();
 }
 
 function drawBackground() {
@@ -418,51 +565,169 @@ function drawBackground() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 
-  // облачка
-  for (let i = 0; i < 9; i++) {
-    const x = (i * 137 + 30) % W;
-    const y = ((i * 173 - cameraY * 0.2) % (H + 100) + H + 100) % (H + 100);
+  const offset = cameraY;
 
-    ctx.fillStyle = "rgba(255,255,255,.32)";
-    ctx.beginPath();
-    ctx.arc(x, y, 22, 0, Math.PI * 2);
-    ctx.arc(x + 25, y - 10, 29, 0, Math.PI * 2);
-    ctx.arc(x + 50, y, 22, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  // КОШАЧИЙ САД
+  if (world.pattern === "garden") {
+    for (let i = 0; i < 12; i++) {
+      const x = (i * 97 + 20) % W;
+      const y = ((i * 137 - offset * .25) % (H + 100) + H + 100) % (H + 100);
 
-  // звёздочки и декоративные элементы
-  for (let i = 0; i < 25; i++) {
-    const x = (i * 83 + 20) % W;
-    const y = ((i * 113 - cameraY * 0.45) % (H + 50) + H + 50) % (H + 50);
+      ctx.fillStyle = "rgba(255,255,255,.55)";
+      ctx.beginPath();
+      ctx.arc(x, y, 15, 0, Math.PI * 2);
+      ctx.fill();
 
-    ctx.fillStyle = "rgba(255,255,255,.8)";
-    ctx.font = "18px Arial";
-    ctx.fillText("✦", x, y);
-  }
-
-  if (worldIndex === 2 || worldIndex >= 4) {
-    ctx.fillStyle = "#fff4b8";
-    ctx.beginPath();
-    ctx.arc(W - 65, 110, 30, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  if (worldIndex === 1) {
-    ctx.font = "25px Arial";
-    for (let i = 0; i < 7; i++) {
-      const x = (i * 113 + 40) % W;
-      const y = ((i * 167 - cameraY * 0.3) % (H + 50) + H + 50) % (H + 50);
-      ctx.fillText("🌷", x, y);
+      ctx.font = "23px Arial";
+      ctx.fillText(i % 2 ? "🌼" : "🌷", x, y + 5);
     }
   }
 
-  if (worldIndex === 3) {
-    ctx.font = "24px Arial";
+  // ГРИБНОЙ ЛЕС
+  if (world.pattern === "mushroom") {
+    for (let i = 0; i < 10; i++) {
+      const x = (i * 113 + 25) % W;
+      const y = ((i * 151 - offset * .3) % (H + 100) + H + 100) % (H + 100);
+
+      ctx.font = "35px Arial";
+      ctx.fillText(i % 2 ? "🍄" : "🌿", x, y);
+    }
+  }
+
+  // ПОДВОДНЫЙ МИР
+  if (world.pattern === "ocean") {
+    for (let i = 0; i < 22; i++) {
+      const x = (i * 67 + 15) % W;
+      const y = ((i * 91 - offset * .4) % (H + 100) + H + 100) % (H + 100);
+
+      ctx.strokeStyle = "rgba(255,255,255,.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, 4 + (i % 4) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.font = "32px Arial";
+    ctx.fillText("🐠", W * .12, H * .3);
+    ctx.fillText("🐟", W * .78, H * .62);
+  }
+
+  // СЛАДКАЯ СТРАНА
+  if (world.pattern === "candy") {
+    for (let i = 0; i < 10; i++) {
+      const x = (i * 113 + 20) % W;
+      const y = ((i * 137 - offset * .25) % (H + 100) + H + 100) % (H + 100);
+
+      ctx.font = "30px Arial";
+      ctx.fillText(i % 2 ? "🍭" : "🍬", x, y);
+    }
+  }
+
+  // ВУЛКАН
+  if (world.pattern === "volcano") {
+    for (let i = 0; i < 24; i++) {
+      const x = (i * 53 + 10) % W;
+      const y = ((i * 107 - offset * .5) % (H + 100) + H + 100) % (H + 100);
+
+      ctx.fillStyle = "rgba(255,190,90,.8)";
+      ctx.beginPath();
+      ctx.arc(x, y, 2 + i % 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.font = "48px Arial";
+    ctx.fillText("🌋", W - 95, H - 100);
+  }
+
+  // ЛЕДЯНОЕ КОРОЛЕВСТВО
+  if (world.pattern === "ice") {
+    for (let i = 0; i < 25; i++) {
+      const x = (i * 61 + 10) % W;
+      const y = ((i * 101 - offset * .35) % (H + 100) + H + 100) % (H + 100);
+
+      ctx.fillStyle = "rgba(255,255,255,.8)";
+      ctx.font = "20px Arial";
+      ctx.fillText("❄", x, y);
+    }
+  }
+
+  // НОЧНОЙ ГОРОД
+  if (world.pattern === "city") {
     for (let i = 0; i < 7; i++) {
-      const x = (i * 127 + 30) % W;
-      const y = ((i * 157 - cameraY * 0.3) % (H + 50) + H + 50) % (H + 50);
-      ctx.fillText("🍬", x, y);
+      const x = i * (W / 7);
+      const buildingHeight = 90 + (i % 3) * 45;
+
+      ctx.fillStyle = "rgba(27,30,65,.4)";
+      ctx.fillRect(x, H - buildingHeight, W / 7 + 4, buildingHeight);
+
+      ctx.fillStyle = "rgba(255,235,150,.7)";
+
+      for (let j = 0; j < 3; j++) {
+        ctx.fillRect(
+          x + 12 + j * 15,
+          H - buildingHeight + 20,
+          7,
+          10
+        );
+      }
+    }
+
+    ctx.fillStyle = "#fff1bd";
+    ctx.beginPath();
+    ctx.arc(W - 65, 110, 29, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // КОСМОС
+  if (world.pattern === "space") {
+    for (let i = 0; i < 45; i++) {
+      const x = (i * 47 + 13) % W;
+      const y = ((i * 79 - offset * .25) % (H + 100) + H + 100) % (H + 100);
+
+      ctx.fillStyle = "rgba(255,255,255,.9)";
+      ctx.beginPath();
+      ctx.arc(x, y, i % 3 === 0 ? 2 : 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.font = "48px Arial";
+    ctx.fillText("🪐", W - 100, 150);
+    ctx.fillText("🌎", 35, H * .55);
+  }
+
+  // КОРОЛЕВСТВО ЛЮБВИ
+  if (world.pattern === "love") {
+    for (let i = 0; i < 15; i++) {
+      const x = (i * 71 + 15) % W;
+      const y = ((i * 109 - offset * .3) % (H + 100) + H + 100) % (H + 100);
+
+      ctx.font = "23px Arial";
+      ctx.fillText(i % 2 ? "💕" : "♡", x, y);
+    }
+  }
+
+  // ФИНАЛЬНЫЙ ЗАМОК
+  if (world.pattern === "castle") {
+    ctx.fillStyle = "rgba(35,20,45,.4)";
+
+    for (let i = 0; i < 5; i++) {
+      const x = i * (W / 4) - 25;
+      const width = W / 5;
+
+      ctx.fillRect(x, H - 190 - (i % 2) * 35, width, 220);
+      ctx.fillRect(x + 10, H - 220 - (i % 2) * 35, 15, 35);
+      ctx.fillRect(x + width - 25, H - 220 - (i % 2) * 35, 15, 35);
+    }
+
+    ctx.font = "40px Arial";
+    ctx.fillText("👑", W / 2 - 20, 130);
+
+    for (let i = 0; i < 18; i++) {
+      const x = (i * 71 + 15) % W;
+      const y = ((i * 109 - offset * .3) % (H + 100) + H + 100) % (H + 100);
+
+      ctx.font = "18px Arial";
+      ctx.fillText("✨", x, y);
     }
   }
 }
@@ -473,7 +738,7 @@ function drawPlatform(p) {
   const y = p.y - cameraY;
   const world = currentWorld();
 
-  ctx.fillStyle = "#b66b91";
+  ctx.fillStyle = world.platformEdge;
   ctx.beginPath();
   ctx.roundRect(p.x, y + 6, p.width, p.height, 9);
   ctx.fill();
@@ -491,7 +756,7 @@ function drawPlatform(p) {
   }
 
   if (p.type === "moving") {
-    ctx.fillStyle = "#e49abc";
+    ctx.fillStyle = world.platformEdge;
     ctx.font = "12px Arial";
     ctx.fillText("↔", p.x + p.width / 2 - 7, y + 13);
   }
@@ -501,7 +766,19 @@ function drawCat(x, y) {
   ctx.save();
   ctx.translate(x + 22, y + 24);
 
-  // хвост
+  if (shieldTimer > 0) {
+    ctx.strokeStyle = "rgba(100,190,255,.85)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(120,200,255,.12)";
+    ctx.beginPath();
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   ctx.strokeStyle = "#9c647b";
   ctx.lineWidth = 9;
   ctx.lineCap = "round";
@@ -510,7 +787,6 @@ function drawCat(x, y) {
   ctx.quadraticCurveTo(-40, -8, -24, -23);
   ctx.stroke();
 
-  // уши
   ctx.fillStyle = "#fff0e8";
 
   ctx.beginPath();
@@ -525,32 +801,27 @@ function drawCat(x, y) {
   ctx.lineTo(2, -24);
   ctx.fill();
 
-  // тело
   ctx.fillStyle = "#fff7ef";
   ctx.beginPath();
   ctx.ellipse(0, 4, 23, 23, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // пятнышко
   ctx.fillStyle = "#e9c5b8";
   ctx.beginPath();
   ctx.ellipse(10, -12, 10, 12, .5, 0, Math.PI * 2);
   ctx.fill();
 
-  // глаза
   ctx.fillStyle = "#583344";
   ctx.beginPath();
   ctx.arc(-9, -1, 2.8, 0, Math.PI * 2);
   ctx.arc(9, -1, 2.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // нос
   ctx.fillStyle = "#e98da9";
   ctx.beginPath();
   ctx.arc(0, 6, 3, 0, Math.PI * 2);
   ctx.fill();
 
-  // улыбка
   ctx.strokeStyle = "#583344";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -560,7 +831,6 @@ function drawCat(x, y) {
   ctx.quadraticCurveTo(4, 14, 7, 10);
   ctx.stroke();
 
-  // щёчки
   ctx.fillStyle = "#ffb2c7";
   ctx.beginPath();
   ctx.arc(-15, 7, 5, 0, Math.PI * 2);
@@ -573,21 +843,59 @@ function drawCat(x, y) {
 function drawMonsters() {
   monsters.forEach(m => {
     const y = m.y - cameraY;
+    const world = worlds[m.worldIndex];
 
-    ctx.font = "32px Arial";
+    ctx.save();
     ctx.textAlign = "center";
-    ctx.fillText(currentWorld().monster, m.x + 17, y + 30);
-  });
 
-  ctx.textAlign = "left";
+    let bob = Math.sin(m.phase) * 4;
+
+    if (m.behavior === "bounce") {
+      bob += Math.abs(Math.sin(m.phase * 2)) * 8;
+    }
+
+    if (m.behavior === "float") {
+      bob += Math.sin(m.phase * 1.5) * 9;
+    }
+
+    const size = m.behavior === "boss" ? 43 : 32;
+
+    ctx.font = size + "px Arial";
+
+    if (m.behavior === "boss") {
+      ctx.shadowColor = "#ffb33f";
+      ctx.shadowBlur = 12;
+    }
+
+    ctx.fillText(world.monster, m.x + 17, y + 30 + bob);
+
+    ctx.restore();
+  });
 }
 
 function drawPickups() {
   pickups.forEach(p => {
     const y = p.y - cameraY;
 
-    ctx.font = "25px Arial";
-    ctx.fillText("💗", p.x, y);
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "27px Arial";
+
+    if (p.type === "heart") {
+      ctx.shadowColor = "#ff6fa7";
+      ctx.shadowBlur = 12;
+      ctx.fillText("💗", p.x, y);
+    } else if (p.type === "shield") {
+      ctx.shadowColor = "#70caff";
+      ctx.shadowBlur = 12;
+      ctx.fillText("🛡️", p.x, y);
+    } else if (p.type === "rocket") {
+      ctx.shadowColor = "#ffb45c";
+      ctx.shadowBlur = 12;
+      ctx.fillText("🚀", p.x, y);
+    }
+
+    ctx.restore();
   });
 }
 
@@ -623,23 +931,54 @@ function generateWorldObjects() {
   let top = Math.min(...platforms.map(p => p.y));
 
   while (top > cameraY - 180) {
-    top -= random(95, 125) - Math.min(score / 10000, 15);
+    const previousTop = top;
+
+    const difficulty = levelDifficulty();
+    const gapReduction = difficulty * 8;
+
+    top -= random(95, 125) - gapReduction;
 
     const p = createPlatform(top);
     platforms.push(p);
 
-    // Монстры появляются не на каждой платформе
-    if (score > 350 && Math.random() < 0.3) {
-      monsters.push(createMonster(top - random(35, 90)));
+    if (Math.random() < 0.33) {
+      const extraY = previousTop - (previousTop - top) * random(0.42, 0.58);
+
+      const extraWidth = random(68, 82);
+      const minDistance = Math.max(12, W * 0.08);
+
+      let extraX = random(8, Math.max(9, W - extraWidth - 8));
+
+      if (Math.abs(extraX - p.x) < minDistance) {
+        extraX = p.x < W / 2
+          ? Math.min(W - extraWidth - 8, p.x + minDistance)
+          : Math.max(8, p.x - minDistance);
+      }
+
+      platforms.push(createPlatform(extraY, extraX));
     }
 
-    // Сердечки
+    // Частота появления монстров остаётся прежней.
+    if (Math.random() < 0.38) {
+  monsters.push(createMonster(top - random(35, 90)));
+    }
+
     if (Math.random() < 0.22) {
-      pickups.push({
-        x: p.x + p.width / 2,
-        y: top - 35,
-        taken: false
-      });
+      pickups.push(
+        createPickup("heart", p.x + p.width / 2, top - 35)
+      );
+    }
+
+    if (Math.random() < 0.035) {
+      pickups.push(
+        createPickup("shield", p.x + p.width / 2, top - 40)
+      );
+    }
+
+    if (Math.random() < 0.035) {
+      pickups.push(
+        createPickup("rocket", p.x + p.width / 2, top - 40)
+      );
     }
   }
 
@@ -656,15 +995,53 @@ function generateWorldObjects() {
   );
 }
 
+function collectHeart(p) {
+  if (p.taken) return;
+
+  p.taken = true;
+  collectedHearts++;
+
+  score += 50;
+
+  addParticles(p.x, p.y - cameraY);
+
+  updateHUD();
+}
+
+function collectPickup(p) {
+  if (p.taken) return;
+
+  if (p.type === "heart") {
+    collectHeart(p);
+    return;
+  }
+
+  p.taken = true;
+
+  if (p.type === "shield") {
+    shieldTimer = 8;
+    invincible = Math.max(invincible, 8);
+    addParticles(p.x, p.y - cameraY);
+  }
+
+  if (p.type === "rocket") {
+    player.vy = -1150;
+    rocketReady = true;
+    addParticles(p.x, p.y - cameraY);
+  }
+
+  updateHUD();
+}
+
 function loseLife() {
-  if (invincible > 0) return;
+  if (invincible > 0 || shieldTimer > 0) return;
 
   lives--;
   invincible = 1.5;
 
   player.vy = -480;
 
-  addParticles(player.x + 20, player.y);
+  addParticles(player.x + 20, player.y - cameraY);
 
   updateHUD();
 
@@ -677,6 +1054,8 @@ function gameOver() {
   running = false;
 
   document.getElementById("finalScore").textContent = score;
+  document.getElementById("finalHearts").textContent = collectedHearts;
+
   document.getElementById("gameOver").classList.remove("hidden");
 }
 
@@ -694,11 +1073,9 @@ function update(dt) {
   player.vy += gravity * dt;
   player.y += player.vy * dt;
 
-  // Переход через края экрана
   if (player.x > W) player.x = -player.width;
   if (player.x + player.width < 0) player.x = W;
 
-  // Движущиеся платформы
   platforms.forEach(p => {
     if (p.type === "moving") {
       p.x += p.direction * p.speed * dt;
@@ -709,7 +1086,6 @@ function update(dt) {
     }
   });
 
-  // Столкновение с платформами
   if (player.vy > 0) {
     platforms.forEach(p => {
       if (
@@ -731,66 +1107,93 @@ function update(dt) {
     });
   }
 
-  // Монстры двигаются
+  // Движение монстров с особенностями каждого мира.
   monsters.forEach(m => {
-    m.x += m.direction * m.speed * dt;
+    m.phase += dt * (2 + levelDifficulty());
+
+    let movementSpeed = m.speed;
+
+    if (m.behavior === "fast") {
+      movementSpeed *= 1.15;
+    }
+
+    if (m.behavior === "boss") {
+      movementSpeed *= 1.2;
+    }
+
+    m.x += m.direction * movementSpeed * dt;
 
     if (m.x < 5 || m.x > W - 40) {
       m.direction *= -1;
     }
 
-    const dx = player.x + 22 - (m.x + 17);
-    const dy = player.y + 24 - (m.y - cameraY + cameraY + 17);
+    let monsterY = m.y;
 
-    if (Math.abs(dx) < 34 && Math.abs(dy) < 34) {
-      if (invincible <= 0) {
+    if (m.behavior === "float") {
+      monsterY += Math.sin(m.phase * 1.5) * 10;
+    }
+
+    if (m.behavior === "bounce") {
+      monsterY -= Math.abs(Math.sin(m.phase * 2)) * 8;
+    }
+
+    const dx = player.x + 22 - (m.x + 17);
+    const dy = player.y + 24 - (monsterY + 17);
+
+    const collisionSize = m.behavior === "boss" ? 40 : 34;
+
+    if (Math.abs(dx) < collisionSize && Math.abs(dy) < collisionSize) {
+      if (invincible <= 0 && shieldTimer <= 0) {
         loseLife();
       }
     }
   });
 
-  // Сбор сердечек
   pickups.forEach(p => {
-    const dx = player.x + 22 - p.x;
-    const dy = player.y + 22 - (p.y - cameraY);
+    if (p.taken) return;
 
-    if (Math.abs(dx) < 35 && Math.abs(dy) < 35 && !p.taken) {
-      p.taken = true;
+    const catCenterX = player.x + player.width / 2;
+    const catCenterY = player.y + player.height / 2;
 
-      if (lives < 3) lives++;
-      score += 50;
+    const dx = catCenterX - p.x;
+    const dy = catCenterY - (p.y - 12);
 
-      addParticles(p.x, p.y - cameraY);
-      updateHUD();
+    if (Math.abs(dx) < 35 && Math.abs(dy) < 35) {
+      collectPickup(p);
     }
   });
 
-  // Камера
+  if (shieldTimer > 0) {
+    shieldTimer -= dt;
+
+    if (shieldTimer <= 0) {
+      shieldTimer = 0;
+    }
+  }
+
   if (player.y - cameraY < H * 0.4) {
     cameraY = player.y - H * 0.4;
   }
 
-  // Высота и очки
   maxHeight = Math.max(maxHeight, initialY - player.y);
   score = Math.max(score, Math.floor(maxHeight / 10));
 
-  // Смена миров
-  const newWorld = Math.floor(score / 500);
+  const newWorld = Math.min(
+    TOTAL_LEVELS - 1,
+    Math.floor(score / LEVEL_SCORE)
+  );
 
   if (newWorld !== worldIndex) {
     worldIndex = newWorld;
     updateHUD();
   }
 
-  // Сложность растёт
   generateWorldObjects();
 
-  // Неуязвимость
-  if (invincible > 0) {
+  if (invincible > 0 && shieldTimer <= 0) {
     invincible -= dt;
   }
 
-  // Падение
   if (player.y - cameraY > H + 100) {
     gameOver();
   }
@@ -807,7 +1210,6 @@ function draw() {
   drawMonsters();
 
   if (player) {
-    // Мигание при получении урона
     if (invincible <= 0 || Math.floor(invincible * 10) % 2 === 0) {
       drawCat(player.x, player.y - cameraY);
     }
