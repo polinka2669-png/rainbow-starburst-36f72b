@@ -928,79 +928,82 @@ function drawParticles(dt) {
 }
 
 function generateWorldObjects() {
-  let top = Math.min(...platforms.map(p => p.y));
+let top = Math.min(...platforms.map(p => p.y));
 
-  while (top > cameraY - 180) {
-    const previousTop = top;
+while (top > cameraY - 180) {
+const previousTop = top;
 
-    const difficulty = levelDifficulty();
-    const gapReduction = difficulty * 8;
+const difficulty = levelDifficulty();
+const gapReduction = difficulty * 8;
 
-    top -= random(95, 125) - gapReduction;
+top -= random(95, 125) - gapReduction;
 
-    const p = createPlatform(top);
-    platforms.push(p);
+const p = createPlatform(top);
+platforms.push(p);
 
-    if (Math.random() < 0.33) {
-      const extraY = previousTop - (previousTop - top) * random(0.42, 0.58);
+if (Math.random() < 0.33) {
+  const extraY = previousTop - (previousTop - top) * random(0.42, 0.58);
 
-      const extraWidth = random(68, 82);
-      const minDistance = Math.max(12, W * 0.08);
+  const extraWidth = random(68, 82);
+  const minDistance = Math.max(12, W * 0.08);
 
-      let extraX = random(8, Math.max(9, W - extraWidth - 8));
+  let extraX = random(8, Math.max(9, W - extraWidth - 8));
 
-      if (Math.abs(extraX - p.x) < minDistance) {
-        extraX = p.x < W / 2
-          ? Math.min(W - extraWidth - 8, p.x + minDistance)
-          : Math.max(8, p.x - minDistance);
-      }
+  if (Math.abs(extraX - p.x) < minDistance) {
+    extraX = p.x < W / 2
+      ? Math.min(W - extraWidth - 8, p.x + minDistance)
+      : Math.max(8, p.x - minDistance);
+  }
 
-      platforms.push(createPlatform(extraY, extraX));
-    }
+  platforms.push(createPlatform(extraY, extraX));
+}
 
-    // Частота появления монстров остаётся прежней.
-    const monsterY = top - random(35, 90);
+// Монстры: ограничиваем их количество и расстояние.
+const monsterY = top - random(35, 90);
 
-const tooClose = monsters.some(m => 
-  Math.abs(m.y - monsterY) < 180
+const minMonsterDistance = 260;
+
+const nearbyMonsters = monsters.filter(m =>
+  Math.abs(m.y - monsterY) < minMonsterDistance
 );
 
-if (!tooClose && Math.random() < 0.3) {
+const canSpawnMonster = nearbyMonsters.length === 0;
+
+if (canSpawnMonster && Math.random() < 0.3) {
   monsters.push(createMonster(monsterY));
 }
 
-    if (Math.random() < 0.22) {
-      pickups.push(
-        createPickup("heart", p.x + p.width / 2, top - 35)
-      );
-    }
-
-    if (Math.random() < 0.035) {
-      pickups.push(
-        createPickup("shield", p.x + p.width / 2, top - 40)
-      );
-    }
-
-    if (Math.random() < 0.035) {
-      pickups.push(
-        createPickup("rocket", p.x + p.width / 2, top - 40)
-      );
-    }
-  }
-
-  platforms = platforms.filter(
-    p => p.y - cameraY < H + 100 && !p.broken
-  );
-
-  monsters = monsters.filter(
-    m => m.y - cameraY < H + 100
-  );
-
-  pickups = pickups.filter(
-    p => p.y - cameraY < H + 100 && !p.taken
+if (Math.random() < 0.22) {
+  pickups.push(
+    createPickup("heart", p.x + p.width / 2, top - 35)
   );
 }
 
+if (Math.random() < 0.035) {
+  pickups.push(
+    createPickup("shield", p.x + p.width / 2, top - 40)
+  );
+}
+
+if (Math.random() < 0.035) {
+  pickups.push(
+    createPickup("rocket", p.x + p.width / 2, top - 40)
+  );
+}
+}
+
+platforms = platforms.filter(
+p => p.y - cameraY < H + 100 && !p.broken
+);
+
+monsters = monsters.filter(
+m => m.y - cameraY < H + 100
+);
+
+pickups = pickups.filter(
+p => p.y - cameraY < H + 100 && !p.taken
+);
+}
 function collectHeart(p) {
   if (p.taken) return;
 
