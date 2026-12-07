@@ -1186,27 +1186,36 @@ function update(dt) {
   maxHeight = Math.max(maxHeight, initialY - player.y);
   score = Math.max(score, Math.floor(maxHeight / 10));
 
-  const newWorld = Math.min(
-    TOTAL_LEVELS - 1,
-    Math.floor(score / LEVEL_SCORE)
-  );
+  const newWorld = Math.min(TOTAL_LEVELS - 1, Math.floor(score / LEVEL_SCORE));
 
-  if (newWorld !== worldIndex) {
-    worldIndex = newWorld;
-    updateHUD();
-  }
+if (newWorld !== worldIndex) {
+  worldIndex = newWorld;
+
+  lives = 3;
+
+  updateHUD();
+}
 
   generateWorldObjects();
 
-  if (invincible > 0 && shieldTimer <= 0) {
-    invincible -= dt;
-  }
+  // Контролируем появление монстров
+const monsterY = top - random(35, 90);
 
-  if (player.y - cameraY > H + 100) {
-    gameOver();
-  }
+const minMonsterDistance = 420;
 
-  updateHUD();
+const lastMonster = monsters.length
+  ? monsters.reduce((highest, m) => m.y < highest.y ? m : highest)
+  : null;
+
+const enoughDistance = !lastMonster ||
+  Math.abs(lastMonster.y - monsterY) >= minMonsterDistance;
+
+const spawnChance = currentLevel() <= 2 ? 0.07 :
+                    currentLevel() <= 5 ? 0.10 :
+                    0.13;
+
+if (enoughDistance && Math.random() < spawnChance) {
+  monsters.push(createMonster(monsterY));
 }
 
 function draw() {
