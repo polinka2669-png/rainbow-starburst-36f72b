@@ -960,16 +960,15 @@ if (Math.random() < 0.33) {
 
 // Монстры: ограничиваем их количество и расстояние.
 const monsterY = top - random(35, 90);
+const monsterY = top - random(35, 90);
 
-const minMonsterDistance = 260;
+const minMonsterDistance = 350;
 
-const nearbyMonsters = monsters.filter(m =>
+const nearbyMonsters = monsters.some(m =>
   Math.abs(m.y - monsterY) < minMonsterDistance
 );
 
-const canSpawnMonster = nearbyMonsters.length === 0;
-
-if (canSpawnMonster && Math.random() < 0.3) {
+if (!nearbyMonsters && Math.random() < 0.12) {
   monsters.push(createMonster(monsterY));
 }
 
